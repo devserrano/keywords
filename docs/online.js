@@ -37,11 +37,12 @@
   function render(state) {
     lastState = state || {};
     const list = $("on-list"); list.innerHTML = "";
-    const others = [];
+    const others = []; let idle = 0;
     for (const k in lastState) {
       if (k === P().id) continue;
       const m = (lastState[k] || [])[lastState[k].length - 1];
-      if (!m || typeof m !== "object" || m.s !== "a") continue;   // solo activos
+      if (!m || typeof m !== "object") continue;
+      if (m.s !== "a") { idle++; continue; }   // solo se listan los activos
       others.push({ n: cleanName(m.n) || "Jugador", e: idx(m.e, AV.length), c: idx(m.c, COL.length), l: num(m.l, 1, 999),
         m: m.m === "A" ? "Avanzado" : "Clasico", w: num(m.w, 0, 400) });
     }
@@ -51,7 +52,8 @@
       "Nv " + payload().l + " · " + (meActive ? "activo" : "inactivo"), true));
     others.slice(0, MAX_SHOWN).forEach((o) => list.appendChild(row(o.n, o.e, o.c, "Nv " + o.l + " · " + o.w + " wpm · " + o.m, false)));
     $("on-n").textContent = others.length + (meActive ? 1 : 0);
-    if (!others.length && conn === "online") { const e = document.createElement("small"); e.className = "oempty"; e.textContent = "Nadie mas activo ahora."; list.appendChild(e); }
+    if (conn === "online") setStatus("Conectado · " + others.length + " activos" + (idle ? ", " + idle + " conectados sin escribir" : "") + (meActive ? "" : ". Escribe para aparecer como activo."));
+    if (!others.length && conn === "online") { const e = document.createElement("small"); e.className = "oempty"; e.textContent = idle ? "Hay gente conectada, pero nadie esta escribiendo ahora." : "Nadie mas conectado ahora."; list.appendChild(e); }
   }
   function refreshMe() {
     const el = $("me-av"); el.innerHTML = ""; el.appendChild(avatar(P().e, P().c));
