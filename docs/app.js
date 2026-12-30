@@ -7,15 +7,17 @@ const KEY = "keywords-v1";
 const MIN_SAMPLES = 5;
 
 const defaults = () => ({
-  settings: { sounds: "keys", theme: "brown", volume: 0.6, targetWpm: 35, lessonLen: 160, unlockAll: false,
-    font: "consolas", whitespace: "bullet", cursorShape: "underline", cursorMove: "smooth", colored: true, goalMin: 30, hands: true },
+  settings: { soundSoft: true, soundHit: false, soundErr: false, mute: false, theme: "brown", volume: 0.6, targetWpm: 35, lessonLen: 160, unlockAll: false,
+    uiTheme: "keybr", font: "consolas", whitespace: "bullet", cursorShape: "underline", cursorMove: "smooth", colored: true, goalMin: 30, hands: true },
   unlocked: INITIAL_UNLOCKED,
+  game: { xp: 0, lessons: 0, chars: 0, secs: 0, perfect: 0, perfectRow: 0, perfectRowBest: 0, bestWpm: 0, bestAcc: 0, bestCombo: 0,
+    goalDays: [], streak: 0, bestStreak: 0, lastDay: "", early: 0, night: 0, fastPerfect: 0, maxUnlocked: INITIAL_UNLOCKED, ach: {} },
   stats: {},    // letra -> {ema, n, hit, miss}
   history: [],  // {t, wpm, acc, score, chars}
   daily: {},    // yyyy-mm-dd -> segundos
 });
 let S = defaults();
-try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || "{}")); const old = S.settings || {}; S.settings = Object.assign(defaults().settings, old); if (old.sound === false && !old.sounds) S.settings.sounds = "none"; } catch (e) {}
+try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || "{}")); S.game = Object.assign(defaults().game, S.game || {}); const old = S.settings || {}; S.settings = Object.assign(defaults().settings, old); if (old.sound === false && !old.sounds) S.settings.sounds = "none"; } catch (e) {}
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 
 const targetMs = () => 12000 / S.settings.targetWpm; // 5 chars = 1 palabra
@@ -131,15 +133,19 @@ const THEMES = {
     up: (t, v, r) => noise(t, 2000 * r, 1, v * 0.06, 0.012) },
 };
 function sound(kind, force) {
-  const m = S.settings.sounds;
+  const c = S.settings;
   if (!force) {
-    if (kind === "err") { if (m !== "errors" && m !== "all") return; }
-    else if (m !== "keys" && m !== "all") return;
+    if (c.mute) return;
+    if (kind === "err") { if (!c.soundErr) return; }
+    else if (kind === "soft") { if (!c.soundSoft) return; }
+    else if (kind === "chime") { /* solo respeta silenciar */ }
+    else if (!c.soundHit) return;
   }
   audioInit(); if (actx.state === "suspended") actx.resume();
-  const t = actx.currentTime, v = S.settings.volume, r = 0.93 + Math.random() * 0.14;
+  const t = actx.currentTime, v = c.volume, r = 0.93 + Math.random() * 0.14;
   if (kind === "err") { thump(t, 110, 70, v * 0.6, 0.1); noise(t, 900, 1, v * 0.3, 0.05); return; }
-  (THEMES[S.settings.theme] || THEMES.brown)[kind](t, v, r);
+  if (kind === "chime") { thump(t, 660, 660, v * 0.22, 0.18, "triangle"); thump(t + 0.09, 880, 880, v * 0.22, 0.22, "triangle"); thump(t + 0.18, 1320, 1320, v * 0.18, 0.32, "triangle"); return; }
+  (THEMES[c.theme] || THEMES.brown)[kind === "soft" ? "up" : kind](t, v, r);
 }
 
 // ---------- Teclado virtual (ISO 102, distribucion espanola) ----------
@@ -157,7 +163,7 @@ const ZONE_OF = {};
 [["pL", "º1qaz<"], ["rL", "2wsx"], ["mL", "3edc"], ["iL", "45rtfgvb"], ["iR", "67yuhjnm"],
  ["mR", "8ik,"], ["rR", "9ol."], ["pR", "0'¡pñ-´+ç"], ["th", " "]]
   .forEach(([z, ks]) => [...ks].forEach((c) => (ZONE_OF[c] = z)));
-const zoneColor = (label) => `hsl(${ZONE_HUE[ZONE_OF[label] || "pL"]},${ZONE_OF[label] === "th" ? 30 : 28}%,38%)`;
+const zoneColor = (label) => `hsl(${ZONE_HUE[ZONE_OF[label] || "pL"]},${ZONE_OF[label] === "th" ? 30 : 28}%,var(--zl))`;
 const keyEls = {};   // caracter -> elemento del teclado principal
 const allEls = {};   // caracter -> elemento de "todas las teclas"
 const $ = (id) => document.getElementById(id);
@@ -182,18 +188,18 @@ function paintKeyboard(el, locks) {
   const colored = S.settings.colored, u = unlockedKeys();
   el.querySelectorAll(".k").forEach((k) => {
     const l = k.dataset.l;
-    k.style.background = colored ? zoneColor(l) : (l === " " ? "#6a4444" : "#4a4a4a");
+    k.style.background = colored ? zoneColor(l) : (l === " " ? "hsl(0,28%,var(--zl))" : "var(--key)");
     k.classList.toggle("locked", locks && ALPHA.includes(l) && !u.includes(l));
   });
 }
 // color de dominio de cada tecla (fila "Todas las teclas")
 function heatColor(c) {
-  if (!unlockedKeys().includes(c)) return "#3a3a3a";
+  if (!unlockedKeys().includes(c)) return "var(--lock)";
   const s = st(c);
-  if (!s.n) return "#4a5560";
+  if (!s.n) return "var(--key)";
   const ratio = Math.max(0.4, Math.min(1.3, targetMs() / s.ema));
   const hue = ratio < 0.7 ? 338 + (ratio - 0.4) / 0.3 * 37 : 15 + (ratio - 0.7) / 0.6 * 110;
-  return `hsl(${hue % 360},40%,35%)`;
+  return `hsl(${hue % 360},40%,var(--zl))`;
 }
 function paintAllKeys() {
   const u = unlockedKeys(), f = focusKey();
@@ -245,6 +251,8 @@ function refreshPreview() { pv.render(PV_TEXT); pv.place(PV_TEXT.length - 1); bu
 function applyAppearance() {
   const s = S.settings, b = document.body;
   b.dataset.shape = s.cursorShape; b.dataset.move = s.cursorMove;
+  document.documentElement.dataset.theme = s.uiTheme || "keybr";
+  document.querySelectorAll(".tcard").forEach((c) => c.classList.toggle("sel", c.dataset.t === (s.uiTheme || "keybr")));
   document.documentElement.style.setProperty("--font", FONTS[s.font] || FONTS.consolas);
   if (!$("view-practice").hidden || !$("view-settings").hidden) { tv.place(pos, lesson && lesson.errHere); if (!$("view-settings").hidden) refreshPreview(); }
   paintAllKeys();
@@ -298,6 +306,7 @@ function onKey(e) {
   const exp = text[pos], cur = tv.chars[pos];
   if (ch === exp) {
     sound(ch === " " ? "space" : "down"); showPressed(ch, true);
+    if (window.Game) Game.onKey(true);
     lesson.hits++;
     if (exp !== " ") {
       const dt = Math.min(3000, now - lesson.last), s = st(exp);
@@ -313,6 +322,7 @@ function onKey(e) {
   } else {
     // error: no avanza; la letra queda en rojo hasta que se acierte (y despues tambien)
     sound("err"); showPressed(ch, false);
+    if (window.Game) Game.onKey(false);
     lesson.miss++; lesson.errHere = true;
     if (exp !== " ") st(exp).miss++;
     if (kel) kel.classList.add("wrong");
@@ -323,7 +333,12 @@ document.addEventListener("keyup", (e) => {
   if (e.key.length !== 1) return;
   const kel = keyEls[e.key.toLowerCase()];
   if (kel) kel.classList.remove("down", "wrong");
-  if (!$("view-practice").hidden) sound("up");
+});
+// sonidito suave en CUALQUIER tecla (por defecto es el unico sonido)
+document.addEventListener("keydown", (e) => {
+  if (e.repeat || $("view-practice").hidden || !active) return;
+  if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  sound("soft");
 });
 
 function finishLesson(now) {
@@ -337,6 +352,7 @@ function finishLesson(now) {
   S.daily[day] = (S.daily[day] || 0) + secs;
   let msg = "";
   if (!S.settings.unlockAll && S.unlocked < ORDER.length && ORDER.slice(0, S.unlocked).every(mastered)) { S.unlocked++; msg = ORDER[S.unlocked - 1]; }
+  if (window.Game) Game.onLesson({ wpm, acc, score, chars: n, secs, miss: lesson.miss, unlocked: msg });
   save();
   $("m-speed").textContent = wpm.toFixed(1); $("m-acc").textContent = acc.toFixed(2); $("m-score").textContent = score.toLocaleString();
   delta("d-speed", prev && wpm - prev.wpm, "wpm"); delta("d-acc", prev && acc - prev.acc, "%"); delta("d-score", prev && score - prev.score, "");
@@ -368,11 +384,11 @@ function svgBars(el, vals, max, line, fmt) {
   let s = `<svg viewBox="0 0 ${W} ${H}">`;
   vals.forEach(([lbl, v], i) => {
     const h = Math.max(0, (v / max) * (H - pad * 2)), x = pad + i * bw;
-    s += `<rect x="${x + 3}" y="${H - pad - h}" width="${bw - 6}" height="${h}" fill="${v ? "#5a8f5a" : "#444"}"/>`;
+    s += `<rect x="${x + 3}" y="${H - pad - h}" width="${bw - 6}" height="${h}" style="fill:${v ? "var(--good)" : "var(--panel2)"}"/>`;
     s += `<text x="${x + bw / 2}" y="${H - 10}" text-anchor="middle">${lbl}</text>`;
     if (v) s += `<text x="${x + bw / 2}" y="${H - pad - h - 4}" text-anchor="middle">${fmt(v)}</text>`;
   });
-  if (line) { const y = H - pad - (line / max) * (H - pad * 2); s += `<line x1="${pad}" x2="${W - pad}" y1="${y}" y2="${y}" stroke="#d9a441" stroke-dasharray="4"/>`; }
+  if (line) { const y = H - pad - (line / max) * (H - pad * 2); s += `<line x1="${pad}" x2="${W - pad}" y1="${y}" y2="${y}" style="stroke:var(--gold)" stroke-dasharray="4"/>`; }
   el.innerHTML = s + "</svg>";
 }
 function renderProfile() {
@@ -383,20 +399,21 @@ function renderProfile() {
   const W = 900, H = 240, pad = 34, mx = Math.max(60, ...h.map((x) => x.wpm));
   const pts = (f, m) => h.map((x, i) => `${pad + (i / Math.max(1, h.length - 1)) * (W - pad * 2)},${H - pad - (f(x) / m) * (H - pad * 2)}`).join(" ");
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
-    <polyline fill="none" stroke="#6cb2ff" stroke-width="2" points="${pts((x) => x.wpm, mx)}"/>
-    <polyline fill="none" stroke="#d9a441" stroke-width="2" points="${pts((x) => x.acc, 100)}"/>
+    <polyline fill="none" style="stroke:var(--acc)" stroke-width="2" points="${pts((x) => x.wpm, mx)}"/>
+    <polyline fill="none" style="stroke:var(--gold)" stroke-width="2" points="${pts((x) => x.acc, 100)}"/>
     <text x="${pad}" y="14">azul = wpm (max ${mx.toFixed(0)}) · amarillo = precision %</text></svg>`;
 }
 
 // ---------- Vistas y Ajustes ----------
 function showView(v) {
-  for (const n of ["practice", "profile", "settings"]) $("view-" + n).hidden = v !== n;
+  for (const n of ["practice", "profile", "settings", "logros"]) $("view-" + n).hidden = v !== n;
   document.querySelectorAll("nav a[data-view]").forEach((a) => a.classList.toggle("active", a.dataset.view === v));
   if (v === "profile") renderProfile();
+  if (v === "logros" && window.Game) Game.renderView();
   if (v === "settings") { syncSettingsUI(); refreshPreview(); }
   if (v === "practice") { if (dirty) newLesson(); else tv.place(pos, lesson.errHere); }
 }
-const route = () => showView({ "#profile": "profile", "#settings": "settings" }[location.hash] || "practice");
+const route = () => showView({ "#profile": "profile", "#settings": "settings", "#logros": "logros" }[location.hash] || "practice");
 window.addEventListener("hashchange", route);
 window.addEventListener("resize", () => tv.place(pos, lesson && lesson.errHere));
 
@@ -410,7 +427,32 @@ function syncSettingsUI() {
   $("goal-val").textContent = S.settings.goalMin + " minutos";
   $("vol-val").textContent = Math.round(S.settings.volume * 100) + "%";
 }
+const UI_THEMES = [
+  ["keybr", "Oscuro clasico", ["#303030", "#4a4a4a", "#6cb2ff", "#7ddc7d"]],
+  ["vscode", "VS Code Dark+", ["#1e1e1e", "#333333", "#3794ff", "#4ec9b0"]],
+  ["monokai", "Monokai", ["#272822", "#3e3d32", "#66d9ef", "#a6e22e"]],
+  ["dracula", "Dracula", ["#282a36", "#44475a", "#bd93f9", "#50fa7b"]],
+  ["nord", "Nord", ["#2e3440", "#434c5e", "#88c0d0", "#a3be8c"]],
+  ["solarized", "Solarized Dark", ["#002b36", "#0d4756", "#268bd2", "#859900"]],
+  ["onedark", "One Dark", ["#282c34", "#3a3f4b", "#61afef", "#98c379"]],
+  ["gruvbox", "Gruvbox", ["#282828", "#3c3836", "#83a598", "#b8bb26"]],
+  ["claro", "Claro (GitHub)", ["#ffffff", "#eaeef2", "#0969da", "#1a7f37"]],
+  ["solarizedlight", "Solarized Light", ["#fdf6e3", "#e3dcc6", "#268bd2", "#859900"]],
+];
+function buildThemeGrid() {
+  const g = $("theme-grid"); g.innerHTML = "";
+  for (const [id, name, cols] of UI_THEMES) {
+    const b = document.createElement("button"); b.className = "tcard"; b.dataset.t = id; b.type = "button";
+    const sw = document.createElement("div"); sw.className = "tsw";
+    for (const c of cols) { const i = document.createElement("i"); i.style.background = c; sw.appendChild(i); }
+    const n = document.createElement("b"); n.textContent = name;
+    b.append(sw, n);
+    b.onclick = () => { S.settings.uiTheme = id; save(); applyAppearance(); b.blur(); };
+    g.appendChild(b);
+  }
+}
 function bindSettings() {
+  buildThemeGrid();
   const sel = $("s-theme"); sel.innerHTML = "";
   for (const k in THEMES) sel.add(new Option(THEMES[k].name, k));
   document.querySelectorAll("[data-s]").forEach((el) => {
@@ -422,15 +464,15 @@ function bindSettings() {
       save();
       if (["unlockAll", "targetWpm", "lessonLen", "whitespace"].includes(k)) dirty = true;
       if (k === "goalMin") renderDaily();
-      if (k === "volume" || k === "theme") sound("down", true);
+      if (k === "volume" || k === "theme") sound("soft", true);
       syncSettingsUI(); applyAppearance(); refreshPreview(); syncSoundBtn(); if (k === "hands") buildHands();
     });
   });
-  $("s-play").onclick = () => sound("down", true);
-  $("s-reset").onclick = () => { if (confirm("Borrar todo el progreso?")) { const keep = S.settings; S = defaults(); S.settings = keep; save(); renderLast(); newLesson(); location.hash = "#practice"; } };
+  $("s-play").onclick = () => { sound("soft", true); setTimeout(() => sound("down", true), 300); };
+  $("s-reset").onclick = () => { if (confirm("Borrar todo el progreso?")) { const keep = S.settings; S = defaults(); S.settings = keep; save(); renderLast(); newLesson(); if (window.Game) { Game.resetCombo(); Game.refresh(); } location.hash = "#practice"; } };
 }
-function syncSoundBtn() { $("btn-sound").classList.toggle("off", S.settings.sounds === "none"); }
-$("btn-sound").onclick = () => { S.settings.sounds = S.settings.sounds === "none" ? "all" : "none"; save(); syncSoundBtn(); $("btn-sound").blur(); };
+function syncSoundBtn() { $("btn-sound").classList.toggle("off", S.settings.mute); }
+$("btn-sound").onclick = () => { S.settings.mute = !S.settings.mute; save(); syncSoundBtn(); $("btn-sound").blur(); };
 $("btn-skip").onclick = () => { newLesson(); $("btn-skip").blur(); };
 $("btn-settings").onclick = () => { location.hash = "#settings"; };
 

@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KeyWords - Practica de mecanografia</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <script>try{var t=JSON.parse(localStorage.getItem("keywords-v1")||"{}").settings;if(t&&t.uiTheme)document.documentElement.dataset.theme=t.uiTheme}catch(e){}</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body data-shape="underline" data-move="smooth">
@@ -31,7 +33,8 @@
           <button id="btn-settings" title="Ajustes">&#9881;</button>
         </div>
         <div id="help" hidden><b>Ayuda.</b> Si fallas, el cursor no avanza hasta que pulses la tecla correcta. Desbloqueas una letra nueva cuando todas las actuales llegan a la velocidad objetivo. <kbd>Esc</kbd> = nueva leccion. Si el texto esta borroso, haz clic o presiona <kbd>Enter</kbd>.</div>
-        <div id="text-wrap"><div id="text" class="tv"></div><div id="overlay"><span>Haz clic o presiona Enter para activar...</span></div></div>
+        <div id="text-wrap"><div id="combo"></div><div id="banner"></div>
+          <div id="text" class="tv"></div><div id="overlay"><span>Haz clic o presiona Enter para activar...</span></div></div>
         <div id="hint">Empieza a escribir. <kbd>Esc</kbd> = nueva leccion</div>
         <div id="pressed-wrap">Tecla pulsada: <span id="pressed">-</span></div>
         <div id="keyboard"></div>
@@ -47,6 +50,11 @@
         <div id="chart-acc"></div>
       </section>
 
+      <section id="view-logros" hidden>
+        <h2>Logros</h2>
+        <div id="logros-body"></div>
+      </section>
+
       <section id="view-settings" hidden>
         <h2>Ajustes</h2>
 
@@ -60,6 +68,10 @@
           <div class="frow"><span>Desbloquear todas las teclas:</span><input type="checkbox" data-s="unlockAll"></div>
           <div class="frow"><span>Velocidad objetivo para desbloquear (wpm):</span><input type="number" data-s="targetWpm" min="10" max="150"></div>
           <div class="frow"><span>Largo de la leccion (caracteres):</span><input type="number" data-s="lessonLen" min="40" max="400" step="10"></div>
+        </fieldset>
+
+        <fieldset><legend>Tema de la interfaz</legend>
+          <div id="theme-grid"></div>
         </fieldset>
 
         <fieldset><legend>Apariencia del texto</legend>
@@ -85,11 +97,9 @@
         </fieldset>
 
         <fieldset><legend>Sonidos</legend>
-          <div class="frow"><span>Reproducir:</span>
-            <label><input type="radio" name="sn" data-s="sounds" value="none"> Ninguno</label>
-            <label><input type="radio" name="sn" data-s="sounds" value="errors"> Solo errores</label>
-            <label><input type="radio" name="sn" data-s="sounds" value="keys"> Solo teclas</label>
-            <label><input type="radio" name="sn" data-s="sounds" value="all"> Todos</label></div>
+          <div class="frow"><span>Sonido suave en cada tecla:</span><input type="checkbox" data-s="soundSoft"></div>
+          <div class="frow"><span>Sonido fuerte al acertar:</span><input type="checkbox" data-s="soundHit"></div>
+          <div class="frow"><span>Sonido de error:</span><input type="checkbox" data-s="soundErr"></div>
           <div class="frow"><span>Volumen:</span><input type="range" data-s="volume" min="0" max="1" step="0.05"> <b id="vol-val"></b></div>
           <div class="frow"><span>Tema de sonido:</span><select id="s-theme" data-s="theme"></select> <button id="s-play" title="Probar">&#9654;</button></div>
         </fieldset>
@@ -107,9 +117,16 @@
     </main>
 
     <nav>
-      <div class="user">KeyWords</div>
+      <div class="user"><img src="logo.svg" alt="KeyWords" class="logo"><span>KeyWords</span></div>
+      <div id="lvl">
+        <div class="lv-top"><b id="lv-num"></b> <span id="lv-title"></span></div>
+        <div class="bar sm"><div id="lv-bar"></div></div>
+        <small id="lv-xp"></small>
+        <div id="lv-streak"></div>
+      </div>
       <a href="#practice" data-view="practice" class="active">Practica</a>
       <a href="#profile" data-view="profile">Perfil</a>
+      <a href="#logros" data-view="logros">Logros</a>
       <a href="#settings" data-view="settings">Ajustes</a>
       <div class="foot">Idioma: espanol<br>sin acentos, con &ntilde;</div>
     </nav>
@@ -117,5 +134,8 @@
 
   <script src="words.js"></script>
   <script src="app.js"></script>
+  <script src="gamify.js"></script>
+<div id="toasts"></div>
+  <canvas id="fx"></canvas>
 </body>
 </html>
