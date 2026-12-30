@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 
 const PORT = Number(process.argv[2] || process.env.PORT || 4173);
-const ROOT = path.join(__dirname, "public");
+const ROOT = path.join(__dirname, "docs");
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
