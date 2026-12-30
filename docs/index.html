@@ -130,11 +130,17 @@
 
     <nav>
       <div class="user"><img src="logo.svg" alt="KeyWords" class="logo"><span>KeyWords</span></div>
+      <div id="me" title="Editar perfil" role="button" tabindex="0"><span id="me-av"></span><div><b id="me-name"></b><small>Editar perfil</small></div></div>
       <div id="lvl">
         <div class="lv-top"><b id="lv-num"></b> <span id="lv-title"></span></div>
         <div class="bar sm"><div id="lv-bar"></div></div>
         <small id="lv-xp"></small>
         <div id="lv-streak"></div>
+      </div>
+      <div id="online">
+        <div class="on-h">Jugadores en linea <b id="on-n">0</b></div>
+        <div id="on-list"></div>
+        <small id="on-status"></small>
       </div>
       <a href="#practice" data-view="practice" class="active">Practica</a>
       <a href="#profile" data-view="profile">Perfil</a>
@@ -144,11 +150,27 @@
     </nav>
   </div>
 
+  <div id="pmodal" hidden>
+    <div class="pcard">
+      <h2 id="p-title">Tu perfil</h2>
+      <label class="pl">Nombre <small>(2 a 16: letras, numeros, espacio, _ y -)</small>
+        <input id="p-name" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Tu nombre"></label>
+      <div class="pl">Avatar</div><div id="p-avs"></div>
+      <div class="pl">Color</div><div id="p-cols"></div>
+      <label class="pchk"><input type="checkbox" id="p-vis"> Aparecer en linea para otros jugadores</label>
+      <div id="p-prev"></div>
+      <div class="pbtns"><button id="p-cancel" type="button">Cancelar</button><button id="p-save" type="button" class="primary">Guardar</button></div>
+    </div>
+  </div>
+  <div id="toasts"></div>
+  <canvas id="fx"></canvas>
+
   <script src="words.js"></script>
   <script src="words-adv.js"></script>
   <script src="app.js"></script>
   <script src="gamify.js"></script>
-<div id="toasts"></div>
-  <canvas id="fx"></canvas>
+  <script src="config.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="online.js"></script>
 </body>
 </html>

@@ -10,6 +10,7 @@ const defaults = () => ({
   settings: { soundSoft: true, soundHit: false, soundErr: false, mute: false, theme: "brown", volume: 0.6, targetWpm: 35, lessonLen: 160, unlockAll: false,
     mode: "classic", uiTheme: "keybr", font: "consolas", whitespace: "bullet", cursorShape: "underline", cursorMove: "smooth", colored: true, goalMin: 30, hands: true },
   unlocked: INITIAL_UNLOCKED,
+  profile: { id: "", name: "", e: 0, c: 4, visible: true },
   game: { xp: 0, lessons: 0, chars: 0, secs: 0, perfect: 0, perfectRow: 0, perfectRowBest: 0, bestWpm: 0, bestAcc: 0, bestCombo: 0,
     goalDays: [], streak: 0, bestStreak: 0, lastDay: "", early: 0, night: 0, fastPerfect: 0, maxUnlocked: INITIAL_UNLOCKED, advLessons: 0, advBestWpm: 0, advPerfect: 0, ach: {} },
   stats: {},    // letra -> {ema, n, hit, miss}
@@ -17,7 +18,7 @@ const defaults = () => ({
   daily: {},    // yyyy-mm-dd -> segundos
 });
 let S = defaults();
-try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || "{}")); S.game = Object.assign(defaults().game, S.game || {}); const old = S.settings || {}; S.settings = Object.assign(defaults().settings, old); if (old.sound === false && !old.sounds) S.settings.sounds = "none"; } catch (e) {}
+try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || "{}")); S.game = Object.assign(defaults().game, S.game || {}); S.profile = Object.assign(defaults().profile, S.profile || {}); const old = S.settings || {}; S.settings = Object.assign(defaults().settings, old); if (old.sound === false && !old.sounds) S.settings.sounds = "none"; } catch (e) {}
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 
 const targetMs = () => 12000 / S.settings.targetWpm; // 5 chars = 1 palabra
@@ -471,11 +472,11 @@ function bindSettings() {
       if (k === "goalMin") renderDaily();
       if (k === "volume" || k === "theme") sound("soft", true);
       syncSettingsUI(); applyAppearance(); refreshPreview(); syncSoundBtn(); if (k === "hands") buildHands();
-      if (k === "mode") { if (el.tagName === "SELECT") el.blur(); if (window.Game) Game.resetCombo(); if (!$("view-practice").hidden) newLesson(); }
+      if (k === "mode") { if (el.tagName === "SELECT") el.blur(); if (window.Game) Game.resetCombo(); if (window.Online) Online.update(); if (!$("view-practice").hidden) newLesson(); }
     });
   });
   $("s-play").onclick = () => { sound("soft", true); setTimeout(() => sound("down", true), 300); };
-  $("s-reset").onclick = () => { if (confirm("Borrar todo el progreso?")) { const keep = S.settings; S = defaults(); S.settings = keep; save(); renderLast(); newLesson(); if (window.Game) { Game.resetCombo(); Game.refresh(); } location.hash = "#practice"; } };
+  $("s-reset").onclick = () => { if (confirm("Borrar todo el progreso?")) { const keep = S.settings, kp = S.profile; S = defaults(); S.settings = keep; S.profile = kp; save(); renderLast(); newLesson(); if (window.Game) { Game.resetCombo(); Game.refresh(); } location.hash = "#practice"; } };
 }
 function syncSoundBtn() { $("btn-sound").classList.toggle("off", S.settings.mute); }
 $("btn-sound").onclick = () => { S.settings.mute = !S.settings.mute; save(); syncSoundBtn(); $("btn-sound").blur(); };

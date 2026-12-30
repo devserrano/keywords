@@ -169,7 +169,7 @@
     const lvl1 = lvlOf(x.xp);
     if (lvl1 > lvl0) { setTimeout(() => toast("⬆️", "Subiste al nivel " + lvl1, titleOf(lvl1)), 400); confetti(80); }
     else if (record || r.unlocked) confetti(45);
-    check(); refresh();
+    check(); refresh(); if (window.Online) Online.update();
   }
 
   // ---------- Panel lateral y vista de logros ----------
@@ -203,6 +203,6 @@
     $("logros-body").innerHTML = h + "</div>";
   }
 
-  window.Game = { onKey, onLesson, refresh, renderView, toast, resetCombo: () => { combo = 0; paintCombo(); } };
+  window.Game = { level: () => lvlOf(g().xp), onKey, onLesson, refresh, renderView, toast, resetCombo: () => { combo = 0; paintCombo(); } };
   refresh();
 })();
