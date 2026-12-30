@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KeyWords - Practica de mecanografia</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-shape="underline" data-move="smooth">
+  <div class="layout">
+    <main>
+      <section id="view-practice">
+        <div class="metrics">
+          <div class="row"><span class="lbl">Metricas:</span>
+            <span class="m">Velocidad: <b id="m-speed">0.0</b><small>wpm</small> <i id="d-speed"></i></span>
+            <span class="m">Precision: <b id="m-acc">0.00</b><small>%</small> <i id="d-acc"></i></span>
+            <span class="m">Puntaje: <b id="m-score">0</b> <i id="d-score"></i></span>
+          </div>
+          <div class="row"><span class="lbl">Todas las teclas:</span><div id="allkeys"></div></div>
+          <div class="row"><span class="lbl">Tecla actual:</span><span id="current-key"></span></div>
+          <div class="row"><span class="lbl">Precision:</span><span id="acc-streak"></span></div>
+          <div class="row"><span class="lbl">Meta diaria:</span>
+            <span class="goal-txt" id="goal-txt"></span><div class="bar"><div id="goal-bar"></div></div></div>
+        </div>
+        <div class="tools">
+          <button id="btn-help" title="Ayuda">?</button>
+          <button id="btn-sound" title="Sonido on/off">&#128266;</button>
+          <button id="btn-undo" title="Repetir esta leccion">&#8630;</button>
+          <button id="btn-skip" title="Nueva leccion (Esc)">&#8631;</button>
+          <button id="btn-full" title="Pantalla completa">&#9974;</button>
+          <button id="btn-settings" title="Ajustes">&#9881;</button>
+        </div>
+        <div id="help" hidden><b>Ayuda.</b> Si fallas, el cursor no avanza hasta que pulses la tecla correcta. Desbloqueas una letra nueva cuando todas las actuales llegan a la velocidad objetivo. <kbd>Esc</kbd> = nueva leccion. Si el texto esta borroso, haz clic o presiona <kbd>Enter</kbd>.</div>
+        <div id="text-wrap"><div id="text" class="tv"></div><div id="overlay"><span>Haz clic o presiona Enter para activar...</span></div></div>
+        <div id="hint">Empieza a escribir. <kbd>Esc</kbd> = nueva leccion</div>
+        <div id="pressed-wrap">Tecla pulsada: <span id="pressed">-</span></div>
+        <div id="keyboard"></div>
+      </section>
+
+      <section id="view-profile" hidden>
+        <h2>Perfil</h2>
+        <h3>Velocidad por tecla (wpm)</h3>
+        <div id="chart-keys"></div>
+        <h3>Evolucion por leccion</h3>
+        <div id="chart-hist"></div>
+        <h3>Precision por tecla</h3>
+        <div id="chart-acc"></div>
+      </section>
+
+      <section id="view-settings" hidden>
+        <h2>Ajustes</h2>
+
+        <fieldset><legend>Meta diaria</legend>
+          <div class="frow"><span>Tiempo de practica al dia:</span>
+            <input type="range" data-s="goalMin" min="5" max="120" step="5"> <b id="goal-val"></b></div>
+          <p class="note">Es solo un recordatorio, no te limita. Puedes parar cuando quieras.</p>
+        </fieldset>
+
+        <fieldset><legend>Leccion</legend>
+          <div class="frow"><span>Desbloquear todas las teclas:</span><input type="checkbox" data-s="unlockAll"></div>
+          <div class="frow"><span>Velocidad objetivo para desbloquear (wpm):</span><input type="number" data-s="targetWpm" min="10" max="150"></div>
+          <div class="frow"><span>Largo de la leccion (caracteres):</span><input type="number" data-s="lessonLen" min="40" max="400" step="10"></div>
+        </fieldset>
+
+        <fieldset><legend>Apariencia del texto</legend>
+          <div id="pv-text" class="tv"></div>
+          <div class="frow"><span>Fuente:</span>
+            <select data-s="font">
+              <option value="consolas">Consolas</option><option value="cascadia">Cascadia Code</option>
+              <option value="lucida">Lucida Console</option><option value="courier">Courier New</option>
+              <option value="sistema">Monoespaciada del sistema</option>
+            </select></div>
+          <div class="frow"><span>Espacios:</span>
+            <label><input type="radio" name="ws" data-s="whitespace" value="none"> Sin marca</label>
+            <label><input type="radio" name="ws" data-s="whitespace" value="bar"> Barra</label>
+            <label><input type="radio" name="ws" data-s="whitespace" value="bullet"> Punto</label></div>
+          <div class="frow"><span>Forma del cursor:</span>
+            <label><input type="radio" name="cs" data-s="cursorShape" value="block"> Bloque</label>
+            <label><input type="radio" name="cs" data-s="cursorShape" value="box"> Caja</label>
+            <label><input type="radio" name="cs" data-s="cursorShape" value="line"> Linea</label>
+            <label><input type="radio" name="cs" data-s="cursorShape" value="underline"> Subrayado</label></div>
+          <div class="frow"><span>Movimiento del cursor:</span>
+            <label><input type="radio" name="cm" data-s="cursorMove" value="jump"> Salta</label>
+            <label><input type="radio" name="cm" data-s="cursorMove" value="smooth"> Suave</label></div>
+        </fieldset>
+
+        <fieldset><legend>Sonidos</legend>
+          <div class="frow"><span>Reproducir:</span>
+            <label><input type="radio" name="sn" data-s="sounds" value="none"> Ninguno</label>
+            <label><input type="radio" name="sn" data-s="sounds" value="errors"> Solo errores</label>
+            <label><input type="radio" name="sn" data-s="sounds" value="keys"> Solo teclas</label>
+            <label><input type="radio" name="sn" data-s="sounds" value="all"> Todos</label></div>
+          <div class="frow"><span>Volumen:</span><input type="range" data-s="volume" min="0" max="1" step="0.05"> <b id="vol-val"></b></div>
+          <div class="frow"><span>Tema de sonido:</span><select id="s-theme" data-s="theme"></select> <button id="s-play" title="Probar">&#9654;</button></div>
+        </fieldset>
+
+        <fieldset><legend>Teclado</legend>
+          <div id="pv-kb"></div>
+          <div class="frow"><span>Geometria:</span><select disabled><option>ISO 102 (espanol)</option></select></div>
+          <div class="frow"><span>Teclas de colores (zonas de dedos):</span><input type="checkbox" data-s="colored"></div>
+          <div class="frow"><span>Mostrar manos guia en pausa:</span><input type="checkbox" data-s="hands"></div>
+          <p class="note">Cada color indica con que dedo se pulsa la tecla: meñique verde, anular oliva, medio naranja, indice izquierdo turquesa, indice derecho rosa y pulgar rojo.</p>
+        </fieldset>
+
+        <div class="frow"><button id="s-reset" class="danger">Borrar progreso</button></div>
+      </section>
+    </main>
+
+    <nav>
+      <div class="user">KeyWords</div>
+      <a href="#practice" data-view="practice" class="active">Practica</a>
+      <a href="#profile" data-view="profile">Perfil</a>
+      <a href="#settings" data-view="settings">Ajustes</a>
+      <div class="foot">Idioma: espanol<br>sin acentos, con &ntilde;</div>
+    </nav>
+  </div>
+
+  <script src="words.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
