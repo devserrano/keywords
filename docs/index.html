@@ -13,6 +13,12 @@
     <main>
       <section id="view-practice">
         <div class="metrics">
+          <div class="row"><span class="lbl">Modo de juego:</span>
+            <select id="mode-quick" data-s="mode">
+              <option value="classic">Clasico (desbloqueo progresivo)</option>
+              <option value="advanced">Avanzado (todas las palabras comunes)</option>
+            </select>
+            <span class="goal-txt" id="mode-info"></span></div>
           <div class="row"><span class="lbl">Metricas:</span>
             <span class="m">Velocidad: <b id="m-speed">0.0</b><small>wpm</small> <i id="d-speed"></i></span>
             <span class="m">Precision: <b id="m-acc">0.00</b><small>%</small> <i id="d-acc"></i></span>
@@ -57,6 +63,12 @@
 
       <section id="view-settings" hidden>
         <h2>Ajustes</h2>
+
+        <fieldset><legend>Modo de juego</legend>
+          <div class="frow"><label><input type="radio" name="md" data-s="mode" value="classic"> <b>Clasico:</b> las teclas se desbloquean una por una segun tu velocidad.</label></div>
+          <div class="frow"><label><input type="radio" name="md" data-s="mode" value="advanced"> <b>Avanzado:</b> todas las teclas abiertas y solo palabras reales comunes del español (<span id="adv-count"></span> palabras).</label></div>
+          <p class="note">En el modo avanzado ganas 25% mas de XP y tienes sus propios logros. Tambien puedes cambiarlo desde la pantalla de practica.</p>
+        </fieldset>
 
         <fieldset><legend>Meta diaria</legend>
           <div class="frow"><span>Tiempo de practica al dia:</span>
@@ -133,6 +145,7 @@
   </div>
 
   <script src="words.js"></script>
+  <script src="words-adv.js"></script>
   <script src="app.js"></script>
   <script src="gamify.js"></script>
 <div id="toasts"></div>

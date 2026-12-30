@@ -49,6 +49,12 @@
     ["ch50", "📜", "Cincuenta mil letras", "Escribe 50,000 letras", (x) => [x.chars, 50000]],
     ["t1", "⏱️", "Una hora", "Practica 1 hora en total", (x) => [Math.floor(x.secs / 60), 60]],
     ["t10", "⌛", "Diez horas", "Practica 10 horas en total", (x) => [Math.floor(x.secs / 60), 600]],
+    ["adv1", "🧗", "Modo avanzado", "Completa 1 leccion en modo avanzado", (x) => [x.advLessons, 1]],
+    ["adv10", "🏔️", "Escalador", "Completa 10 lecciones en modo avanzado", (x) => [x.advLessons, 10]],
+    ["adv50", "🗻", "En la cima", "Completa 50 lecciones en modo avanzado", (x) => [x.advLessons, 50]],
+    ["advw40", "📈", "Vocabulario veloz", "Llega a 40 wpm en modo avanzado", (x) => [Math.floor(x.advBestWpm), 40]],
+    ["advw60", "🦅", "Maestro del vocabulario", "Llega a 60 wpm en modo avanzado", (x) => [Math.floor(x.advBestWpm), 60]],
+    ["advp", "💠", "Avanzado impecable", "Leccion perfecta en modo avanzado", (x) => [x.advPerfect, 1]],
     ["early", "🌅", "Madrugador", "Practica entre las 5 y las 7 am", (x) => [x.early, 1]],
     ["night", "🦉", "Noctambulo", "Practica entre las 12 y las 5 am", (x) => [x.night, 1]],
   ];
@@ -140,6 +146,7 @@
       x.perfect++; x.perfectRow++; x.perfectRowBest = Math.max(x.perfectRowBest, x.perfectRow);
       if (r.wpm >= 40) x.fastPerfect++;
     } else x.perfectRow = 0;
+    if (r.mode === "advanced") { x.advLessons = (x.advLessons || 0) + 1; x.advBestWpm = Math.max(x.advBestWpm || 0, r.wpm); if (perfect) x.advPerfect = (x.advPerfect || 0) + 1; }
     const h = now.getHours(); if (h >= 5 && h < 7) x.early++; if (h < 5) x.night++;
     if (x.lastDay !== today) {
       const y = new Date(now); y.setDate(y.getDate() - 1);
@@ -151,7 +158,8 @@
     let goalNow = false;
     if (mins >= S.settings.goalMin && !x.goalDays.includes(today)) { x.goalDays.push(today); goalNow = true; }
 
-    let xp = Math.round(r.score / 10); const lines = [];
+    let xp = Math.round((r.score / 10) * (r.mode === "advanced" ? 1.25 : 1)); const lines = [];
+    if (r.mode === "advanced") lines.push("🧗 Modo avanzado  x1.25 XP");
     if (perfect) { xp += 25; lines.push("✨ Leccion perfecta  +25"); }
     if (record) { xp += 30; lines.push("🏁 Nuevo record: " + r.wpm.toFixed(1) + " wpm  +30"); }
     if (r.unlocked) { xp += 50; lines.push("🔓 Nueva letra " + r.unlocked.toUpperCase() + "  +50"); }

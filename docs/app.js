@@ -8,10 +8,10 @@ const MIN_SAMPLES = 5;
 
 const defaults = () => ({
   settings: { soundSoft: true, soundHit: false, soundErr: false, mute: false, theme: "brown", volume: 0.6, targetWpm: 35, lessonLen: 160, unlockAll: false,
-    uiTheme: "keybr", font: "consolas", whitespace: "bullet", cursorShape: "underline", cursorMove: "smooth", colored: true, goalMin: 30, hands: true },
+    mode: "classic", uiTheme: "keybr", font: "consolas", whitespace: "bullet", cursorShape: "underline", cursorMove: "smooth", colored: true, goalMin: 30, hands: true },
   unlocked: INITIAL_UNLOCKED,
   game: { xp: 0, lessons: 0, chars: 0, secs: 0, perfect: 0, perfectRow: 0, perfectRowBest: 0, bestWpm: 0, bestAcc: 0, bestCombo: 0,
-    goalDays: [], streak: 0, bestStreak: 0, lastDay: "", early: 0, night: 0, fastPerfect: 0, maxUnlocked: INITIAL_UNLOCKED, ach: {} },
+    goalDays: [], streak: 0, bestStreak: 0, lastDay: "", early: 0, night: 0, fastPerfect: 0, maxUnlocked: INITIAL_UNLOCKED, advLessons: 0, advBestWpm: 0, advPerfect: 0, ach: {} },
   stats: {},    // letra -> {ema, n, hit, miss}
   history: [],  // {t, wpm, acc, score, chars}
   daily: {},    // yyyy-mm-dd -> segundos
@@ -21,7 +21,8 @@ try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || "{}"
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 
 const targetMs = () => 12000 / S.settings.targetWpm; // 5 chars = 1 palabra
-const unlockedKeys = () => (S.settings.unlockAll ? ORDER : ORDER.slice(0, S.unlocked));
+const allOpen = () => S.settings.unlockAll || S.settings.mode === "advanced";
+const unlockedKeys = () => (allOpen() ? ORDER : ORDER.slice(0, S.unlocked));
 const st = (c) => (S.stats[c] ||= { ema: 0, n: 0, hit: 0, miss: 0 });
 const keyWpm = (c) => (st(c).n ? 12000 / st(c).ema : 0);
 const mastered = (c) => st(c).n >= MIN_SAMPLES && st(c).ema <= targetMs();
@@ -69,19 +70,21 @@ function pseudoWord(allowed, focus) {
 }
 function makeLesson() {
   const u = unlockedKeys(), allowed = new Set(u), focus = focusKey();
-  const cands = WORDS.filter((w) => [...w].every((c) => allowed.has(c)));
+  const adv = S.settings.mode === "advanced";
+  const cands = (adv ? ADV_WORDS : WORDS).filter((w) => [...w].every((c) => allowed.has(c)));
   const weight = (w) => {
     let x = 1;
     if (w.includes(focus)) x += 6;
     for (const c of new Set(w)) { const s = st(c); if (s.n) x += Math.min(3, Math.max(0, s.ema / targetMs() - 0.8)) * 2; }
     return x;
   };
-  const pReal = Math.min(1, cands.length / 60);
+  const pReal = adv ? 1 : Math.min(1, cands.length / 60);
+  const ws = cands.map(weight), wsTot = ws.reduce((a, b) => a + b, 0);
   const words = []; let len = 0, last = "";
   while (len < S.settings.lessonLen) {
     let w;
     if (cands.length && Math.random() < pReal) {
-      const ws = cands.map(weight); let r = Math.random() * ws.reduce((a, b) => a + b, 0), i = 0;
+      let r = Math.random() * wsTot, i = 0;
       while ((r -= ws[i]) > 0 && i < ws.length - 1) i++;
       w = cands[i];
     } else w = pseudoWord(allowed, focus);
@@ -252,6 +255,8 @@ function applyAppearance() {
   const s = S.settings, b = document.body;
   b.dataset.shape = s.cursorShape; b.dataset.move = s.cursorMove;
   document.documentElement.dataset.theme = s.uiTheme || "keybr";
+  const adv = s.mode === "advanced", nTxt = (adv ? ADV_WORDS : WORDS).length.toLocaleString() + " palabras" + (adv ? ", todas las teclas, sin palabras inventadas" : "");
+  $("mode-info").textContent = nTxt; $("adv-count").textContent = ADV_WORDS.length.toLocaleString();
   document.querySelectorAll(".tcard").forEach((c) => c.classList.toggle("sel", c.dataset.t === (s.uiTheme || "keybr")));
   document.documentElement.style.setProperty("--font", FONTS[s.font] || FONTS.consolas);
   if (!$("view-practice").hidden || !$("view-settings").hidden) { tv.place(pos, lesson && lesson.errHere); if (!$("view-settings").hidden) refreshPreview(); }
@@ -351,8 +356,8 @@ function finishLesson(now) {
   const day = new Date().toISOString().slice(0, 10);
   S.daily[day] = (S.daily[day] || 0) + secs;
   let msg = "";
-  if (!S.settings.unlockAll && S.unlocked < ORDER.length && ORDER.slice(0, S.unlocked).every(mastered)) { S.unlocked++; msg = ORDER[S.unlocked - 1]; }
-  if (window.Game) Game.onLesson({ wpm, acc, score, chars: n, secs, miss: lesson.miss, unlocked: msg });
+  if (!allOpen() && S.unlocked < ORDER.length && ORDER.slice(0, S.unlocked).every(mastered)) { S.unlocked++; msg = ORDER[S.unlocked - 1]; }
+  if (window.Game) Game.onLesson({ wpm, acc, score, chars: n, secs, miss: lesson.miss, unlocked: msg, mode: S.settings.mode });
   save();
   $("m-speed").textContent = wpm.toFixed(1); $("m-acc").textContent = acc.toFixed(2); $("m-score").textContent = score.toLocaleString();
   delta("d-speed", prev && wpm - prev.wpm, "wpm"); delta("d-acc", prev && acc - prev.acc, "%"); delta("d-score", prev && score - prev.score, "");
@@ -462,10 +467,11 @@ function bindSettings() {
       S.settings[k] = el.type === "checkbox" ? el.checked : el.type === "number" || el.type === "range" ? +el.value : el.value;
       if (el.type === "number" && !S.settings[k]) S.settings[k] = defaults().settings[k];
       save();
-      if (["unlockAll", "targetWpm", "lessonLen", "whitespace"].includes(k)) dirty = true;
+      if (["unlockAll", "targetWpm", "lessonLen", "whitespace", "mode"].includes(k)) dirty = true;
       if (k === "goalMin") renderDaily();
       if (k === "volume" || k === "theme") sound("soft", true);
       syncSettingsUI(); applyAppearance(); refreshPreview(); syncSoundBtn(); if (k === "hands") buildHands();
+      if (k === "mode") { if (el.tagName === "SELECT") el.blur(); if (window.Game) Game.resetCombo(); if (!$("view-practice").hidden) newLesson(); }
     });
   });
   $("s-play").onclick = () => { sound("soft", true); setTimeout(() => sound("down", true), 300); };

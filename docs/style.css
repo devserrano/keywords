@@ -161,3 +161,5 @@ nav .user .logo { width:72px; height:72px; }
 .tcard b { display:block; margin-top:6px; font-size:13px; }
 .tsw { display:flex; height:26px; }
 .tsw i { flex:1; display:block; }
+
+.row select { background:var(--panel2); color:var(--fg); border:0; padding:5px 8px; font:inherit; }
